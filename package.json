@@ -1,0 +1,13 @@
+{
+  "name": "daoyuan-combat-system",
+  "private": true,
+  "version": "0.7.0",
+  "scripts": {
+    "test": "node 脚本/test-skill.mjs && node 脚本/test-combat-trigger.cjs && node 脚本/test-combat-lifecycle.cjs && node 脚本/test-combat-regex.cjs",
+    "build:statusbar": "npm --prefix 战斗状态栏 run build",
+    "sync:v07": "node tools/sync-v07-generated-components.mjs",
+    "pack:v07": "node tools/build-v07-package.mjs",
+    "validate:v07": "node tools/validate-v07-package.mjs",
+    "release:v07": "npm test && npm run build:statusbar && npm run sync:v07 && npm run pack:v07 && npm run validate:v07"
+  }
+}

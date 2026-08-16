@@ -1,0 +1,240 @@
+[
+  {
+    "id": "daoyuan-combat-round-wrap",
+    "scriptName": "01-CombatRound整轮战斗渲染·面板",
+    "findRegex": "/^\\s*<CombatRound>\\s*\\n\\s*(轮数\\s*[:：]\\s*\\d+[\\s\\S]*?)^\\s*<\\/CombatRound>\\s*$/gim",
+    "replaceString": "<style>\n.dx-combat-round{margin:12px auto;padding:12px 14px;border-radius:5px;font-family:'DaoYuan Serif','Noto Serif SC','Songti SC','STSongti SC','SimSun',serif;font-size:13px;line-height:1.7;color:#ddd9c4;max-width:680px;position:relative;overflow:hidden;background:radial-gradient(ellipse 60% 40% at 20% 0%,rgba(168,136,212,.08),transparent 70%),radial-gradient(ellipse 50% 50% at 85% 15%,rgba(95,179,196,.06),transparent 65%),linear-gradient(180deg,rgba(23,28,38,.96),rgba(12,15,20,.98));border:1px solid rgba(216,193,136,.28);border-left:3px solid #d8c188;box-shadow:0 2px 12px rgba(0,0,0,.4),inset 0 0 40px rgba(216,193,136,.03)}\n.dx-round-head{display:flex;align-items:center;justify-content:center;gap:10px;position:relative;color:#d8c188;font-weight:700;font-size:13.5px;letter-spacing:.08em;padding:0 64px 8px;margin-bottom:10px;border-bottom:1px solid rgba(216,193,136,.18);cursor:pointer;list-style:none;user-select:none}\n.dx-round-head::-webkit-details-marker{display:none}\n.dx-round-head::marker{display:none;content:''}\n.dx-round-toggle{position:absolute;right:0;top:50%;transform:translateY(-50%);min-width:42px;padding:1px 7px;border:1px solid rgba(216,193,136,.28);border-radius:3px;color:#8a8676;background:rgba(0,0,0,.18);font-size:10px;font-weight:400;line-height:1.55;letter-spacing:.05em;text-align:center}\n.dx-round-toggle::before{content:'展开'}\n.dx-combat-round[open] .dx-round-toggle::before{content:'收起'}\n.dx-combat-round:not([open]) .dx-round-head{padding-bottom:0;margin-bottom:0;border-bottom-color:transparent}\n.dx-round-body{display:block}\n.dx-roundline{margin-left:auto;font-size:11.5px;color:#8a8676;font-weight:400;letter-spacing:.04em}\n.dx-enemy{display:flex;flex-direction:column;gap:3px;padding:6px 10px;margin-bottom:8px;background:rgba(196,102,91,.05);border:1px solid rgba(196,102,91,.22);border-radius:4px}\n.dx-enemy-top{display:flex;align-items:baseline;gap:8px}\n.dx-enemy-name{color:#ddd9c4;font-weight:700;font-size:13px;letter-spacing:.04em}\n.dx-enemy-realm{color:#d9a441;font-size:11px}\n.dx-enemy-state{margin-left:auto;padding:0 6px;border-radius:2px;font-size:10px;line-height:1.55;letter-spacing:.06em;border:1px solid currentColor}\n.dx-enemy-state[data-s=\"完好\"]{color:#6fb39a;background:rgba(111,179,154,.1)}\n.dx-enemy-state[data-s=\"轻伤\"]{color:#d8c188;background:rgba(216,193,136,.1)}\n.dx-enemy-state[data-s=\"重伤\"]{color:#d9a441;background:rgba(217,164,65,.12)}\n.dx-enemy-state[data-s=\"濒死\"]{color:#c4665b;background:rgba(196,102,91,.14)}\n.dx-enemy-state[data-s=\"死亡\"]{color:#8a8676;background:rgba(0,0,0,.28)}\n.dx-enemy-hp{font-size:11px;color:#8a8676;font-variant-numeric:tabular-nums}\n.dx-hpbar{height:6px;background:rgba(0,0,0,.4);border-radius:3px;overflow:hidden}\n.dx-hpfill{height:100%;border-radius:3px;background:linear-gradient(90deg,#c4665b,#d9a441);box-shadow:0 0 6px rgba(196,102,91,.35)}\n.dx-ticket{display:flex;flex-direction:column;padding:5px 10px;margin-bottom:4px;background:rgba(0,0,0,.22);border:1px solid #2a2f3a;border-radius:4px}\n.dx-ticket-main{display:flex;align-items:center;gap:8px;flex-wrap:wrap}\n.dx-ticket .dx-skill{color:#d8c188;font-weight:700;font-size:12.5px;letter-spacing:.03em}\n.dx-ticket .dx-actor{color:#ddd9c4;font-weight:600;font-size:12.5px}\n.dx-ticket .dx-arrow{color:#5d5a4f}\n.dx-ticket .dx-dmg{margin-left:auto;font-size:15px;font-weight:800;color:#c4665b;text-shadow:0 0 8px rgba(196,102,91,.4);font-variant-numeric:tabular-nums}\n.dx-ticket .dx-dmg small{font-size:10px;font-weight:400;color:#5d5a4f;margin-right:2px}\n.dx-ticket .dx-formula{margin-top:2px;font-size:10px;color:#5d5a4f;line-height:1.5;font-variant-numeric:tabular-nums;letter-spacing:.02em}\n.dx-ticket.mini{flex-direction:row;align-items:center;padding:2px 10px;margin-bottom:2px;background:rgba(0,0,0,.14)}\n.dx-ticket.mini .dx-actor{font-size:11px;font-weight:400}\n.dx-ticket.mini .dx-result{font-size:9.5px;margin-left:8px}\n.dx-ticket.mini .dx-dmg{font-size:12px}\n.dx-result{font-size:10.5px;padding:1px 7px;border-radius:2px;letter-spacing:.06em}\n.dx-result[data-r=\"暴击\"]{color:#f0e0c0;background:rgba(196,102,91,.28);border:1px solid rgba(196,102,91,.5)}\n.dx-result[data-r=\"命中\"]{color:#6fb39a;background:rgba(111,179,154,.14);border:1px solid rgba(111,179,154,.4)}\n.dx-result[data-r=\"擦伤\"]{color:#d9a441;background:rgba(217,164,65,.12);border:1px solid rgba(217,164,65,.4)}\n.dx-result[data-r=\"落空\"]{color:#8a8676;background:rgba(0,0,0,.25);border:1px solid #2a2f3a}\n.dx-result[data-r=\"合法处决\"]{color:#e0b8e8;background:rgba(168,136,212,.2);border:1px solid rgba(168,136,212,.5)}\n.dx-footer{margin-top:8px;padding-top:8px;border-top:1px dashed #2a2f3a;font-size:11px;color:#8a8676;line-height:1.6}\n</style><details class=\"dx-combat-round\"><summary class=\"dx-round-head\"><span>⚔ 本轮战斗结算 ⚔</span><span class=\"dx-round-toggle\" aria-hidden=\"true\"></span></summary><div class=\"dx-round-body\">\n$1</div></details>",
+    "placement": [
+      2
+    ],
+    "markdownOnly": true,
+    "promptOnly": false,
+    "runOnEdit": true,
+    "disabled": false,
+    "substituteRegex": 0,
+    "minDepth": null,
+    "maxDepth": null,
+    "trimStrings": []
+  },
+  {
+    "id": "daoyuan-combat-round-line",
+    "scriptName": "01-CombatRound整轮战斗渲染·轮数",
+    "findRegex": "/轮数:\\s*(\\d+)/",
+    "replaceString": "<span class=\"dx-roundline\">第 $1 轮</span>",
+    "placement": [
+      2
+    ],
+    "markdownOnly": true,
+    "promptOnly": false,
+    "runOnEdit": true,
+    "disabled": false,
+    "substituteRegex": 0,
+    "minDepth": null,
+    "maxDepth": null,
+    "trimStrings": []
+  },
+  {
+    "id": "daoyuan-combat-enemy-hp-intact",
+    "scriptName": "01-CombatRound整轮战斗渲染·敌情血条·完好",
+    "findRegex": "/^\\s*([^|\\n]+?)\\s*\\|\\s*境界:\\s*([^|\\n]*?(?:（DC:\\d+）)?)(?:\\s+DC:\\d+)?\\s*\\|\\s*(?:五维:[^|\\n]*\\|\\s*)?生命:\\s*(\\d+)→(100)\\s*$/gm",
+    "replaceString": "<div class=\"dx-enemy\"><div class=\"dx-enemy-top\"><span class=\"dx-enemy-name\">$1</span><span class=\"dx-enemy-realm\">$2</span><span class=\"dx-enemy-state\" data-s=\"完好\">完好</span><span class=\"dx-enemy-hp\">$3→$4</span></div><div class=\"dx-hpbar\"><div class=\"dx-hpfill\" style=\"width:$4%\"></div></div></div>",
+    "placement": [
+      2
+    ],
+    "markdownOnly": true,
+    "promptOnly": false,
+    "runOnEdit": true,
+    "disabled": false,
+    "substituteRegex": 0,
+    "minDepth": null,
+    "maxDepth": null,
+    "trimStrings": []
+  },
+  {
+    "id": "daoyuan-combat-enemy-hp-light",
+    "scriptName": "01-CombatRound整轮战斗渲染·敌情血条·轻伤",
+    "findRegex": "/^\\s*([^|\\n]+?)\\s*\\|\\s*境界:\\s*([^|\\n]*?(?:（DC:\\d+）)?)(?:\\s+DC:\\d+)?\\s*\\|\\s*(?:五维:[^|\\n]*\\|\\s*)?生命:\\s*(\\d+)→((?:7[1-9]|[89]\\d))\\s*$/gm",
+    "replaceString": "<div class=\"dx-enemy\"><div class=\"dx-enemy-top\"><span class=\"dx-enemy-name\">$1</span><span class=\"dx-enemy-realm\">$2</span><span class=\"dx-enemy-state\" data-s=\"轻伤\">轻伤</span><span class=\"dx-enemy-hp\">$3→$4</span></div><div class=\"dx-hpbar\"><div class=\"dx-hpfill\" style=\"width:$4%\"></div></div></div>",
+    "placement": [
+      2
+    ],
+    "markdownOnly": true,
+    "promptOnly": false,
+    "runOnEdit": true,
+    "disabled": false,
+    "substituteRegex": 0,
+    "minDepth": null,
+    "maxDepth": null,
+    "trimStrings": []
+  },
+  {
+    "id": "daoyuan-combat-enemy-hp-severe",
+    "scriptName": "01-CombatRound整轮战斗渲染·敌情血条·重伤",
+    "findRegex": "/^\\s*([^|\\n]+?)\\s*\\|\\s*境界:\\s*([^|\\n]*?(?:（DC:\\d+）)?)(?:\\s+DC:\\d+)?\\s*\\|\\s*(?:五维:[^|\\n]*\\|\\s*)?生命:\\s*(\\d+)→((?:3[1-9]|[4-6]\\d|70))\\s*$/gm",
+    "replaceString": "<div class=\"dx-enemy\"><div class=\"dx-enemy-top\"><span class=\"dx-enemy-name\">$1</span><span class=\"dx-enemy-realm\">$2</span><span class=\"dx-enemy-state\" data-s=\"重伤\">重伤</span><span class=\"dx-enemy-hp\">$3→$4</span></div><div class=\"dx-hpbar\"><div class=\"dx-hpfill\" style=\"width:$4%\"></div></div></div>",
+    "placement": [
+      2
+    ],
+    "markdownOnly": true,
+    "promptOnly": false,
+    "runOnEdit": true,
+    "disabled": false,
+    "substituteRegex": 0,
+    "minDepth": null,
+    "maxDepth": null,
+    "trimStrings": []
+  },
+  {
+    "id": "daoyuan-combat-enemy-hp-dying",
+    "scriptName": "01-CombatRound整轮战斗渲染·敌情血条·濒死",
+    "findRegex": "/^\\s*([^|\\n]+?)\\s*\\|\\s*境界:\\s*([^|\\n]*?(?:（DC:\\d+）)?)(?:\\s+DC:\\d+)?\\s*\\|\\s*(?:五维:[^|\\n]*\\|\\s*)?生命:\\s*(\\d+)→((?:[1-9]|[12]\\d|30))\\s*$/gm",
+    "replaceString": "<div class=\"dx-enemy\"><div class=\"dx-enemy-top\"><span class=\"dx-enemy-name\">$1</span><span class=\"dx-enemy-realm\">$2</span><span class=\"dx-enemy-state\" data-s=\"濒死\">濒死</span><span class=\"dx-enemy-hp\">$3→$4</span></div><div class=\"dx-hpbar\"><div class=\"dx-hpfill\" style=\"width:$4%\"></div></div></div>",
+    "placement": [
+      2
+    ],
+    "markdownOnly": true,
+    "promptOnly": false,
+    "runOnEdit": true,
+    "disabled": false,
+    "substituteRegex": 0,
+    "minDepth": null,
+    "maxDepth": null,
+    "trimStrings": []
+  },
+  {
+    "id": "daoyuan-combat-enemy-hp-dead",
+    "scriptName": "01-CombatRound整轮战斗渲染·敌情血条·死亡",
+    "findRegex": "/^\\s*([^|\\n]+?)\\s*\\|\\s*境界:\\s*([^|\\n]*?(?:（DC:\\d+）)?)(?:\\s+DC:\\d+)?\\s*\\|\\s*(?:五维:[^|\\n]*\\|\\s*)?生命:\\s*(\\d+)→(0)\\s*$/gm",
+    "replaceString": "<div class=\"dx-enemy\"><div class=\"dx-enemy-top\"><span class=\"dx-enemy-name\">$1</span><span class=\"dx-enemy-realm\">$2</span><span class=\"dx-enemy-state\" data-s=\"死亡\">死亡</span><span class=\"dx-enemy-hp\">$3→$4</span></div><div class=\"dx-hpbar\"><div class=\"dx-hpfill\" style=\"width:$4%\"></div></div></div>",
+    "placement": [
+      2
+    ],
+    "markdownOnly": true,
+    "promptOnly": false,
+    "runOnEdit": true,
+    "disabled": false,
+    "substituteRegex": 0,
+    "minDepth": null,
+    "maxDepth": null,
+    "trimStrings": []
+  },
+  {
+    "id": "daoyuan-combat-section-labels-hide",
+    "scriptName": "01-CombatRound整轮战斗渲染·隐藏机器分段标题",
+    "findRegex": "/^\\s*(?:敌情|结算|NPC行动)\\s*[:：]\\s*$/gm",
+    "replaceString": "",
+    "placement": [
+      2
+    ],
+    "markdownOnly": true,
+    "promptOnly": false,
+    "runOnEdit": true,
+    "disabled": false,
+    "substituteRegex": 0,
+    "minDepth": null,
+    "maxDepth": null,
+    "trimStrings": []
+  },
+  {
+    "id": "daoyuan-combat-ticket-skill",
+    "scriptName": "01-CombatRound整轮战斗渲染·玩家技能票据",
+    "findRegex": "/^-?\\s*R\\d+-T\\d+-A \\| ([^→|\\n]+)→([^|\\n]+) \\| 技能:([^|\\n]+) \\| (.+?) \\| 结果:([^|\\n]+) \\| 最终伤害:(\\d+)/gm",
+    "replaceString": "<div class=\"dx-ticket\"><div class=\"dx-ticket-main\"><span class=\"dx-skill\">$3</span><span class=\"dx-arrow\">·</span><span class=\"dx-actor\">$1</span><span class=\"dx-arrow\">→</span><span class=\"dx-actor\">$2</span><span class=\"dx-result\" data-r=\"$5\">$5</span><span class=\"dx-dmg\"><small>伤害</small>$6</span></div><div class=\"dx-formula\">$4</div></div>",
+    "placement": [
+      2
+    ],
+    "markdownOnly": true,
+    "promptOnly": false,
+    "runOnEdit": true,
+    "disabled": false,
+    "substituteRegex": 0,
+    "minDepth": null,
+    "maxDepth": null,
+    "trimStrings": []
+  },
+  {
+    "id": "daoyuan-combat-ticket-enemy",
+    "scriptName": "01-CombatRound整轮战斗渲染·玩家普通攻击票据",
+    "findRegex": "/^-?\\s*R\\d+-T\\d+-A \\| ([^→|\\n]+)→([^|\\n]+) \\| (.+?) \\| 结果:([^|\\n]+) \\| 最终伤害:(\\d+)/gm",
+    "replaceString": "<div class=\"dx-ticket mini\"><span class=\"dx-actor\">$1</span><span class=\"dx-arrow\">→</span><span class=\"dx-actor\">$2</span><span class=\"dx-result\" data-r=\"$4\">$4</span><span class=\"dx-dmg\"><small>伤害</small>$5</span></div>",
+    "placement": [
+      2
+    ],
+    "markdownOnly": true,
+    "promptOnly": false,
+    "runOnEdit": true,
+    "disabled": false,
+    "substituteRegex": 0,
+    "minDepth": null,
+    "maxDepth": null,
+    "trimStrings": []
+  },
+  {
+    "id": "daoyuan-combat-ticket-soul",
+    "scriptName": "01-CombatRound整轮战斗渲染·神魂票据",
+    "findRegex": "/^-?\\s*R\\d+-T\\d+-S \\| ([^→|\\n]+)→([^|\\n]+) \\| (.+?) \\| 结果:([^|\\n]+)/gm",
+    "replaceString": "<div class=\"dx-ticket mini\"><span class=\"dx-actor\">$1</span><span class=\"dx-arrow\">→</span><span class=\"dx-actor\">$2</span><span class=\"dx-result\" data-r=\"$4\" style=\"color:#a888d4;border-color:rgba(168,136,212,.5);background:rgba(168,136,212,.14)\">神魂·$4</span></div>",
+    "placement": [
+      2
+    ],
+    "markdownOnly": true,
+    "promptOnly": false,
+    "runOnEdit": true,
+    "disabled": false,
+    "substituteRegex": 0,
+    "minDepth": null,
+    "maxDepth": null,
+    "trimStrings": []
+  },
+  {
+    "id": "daoyuan-combat-ticket-npc",
+    "scriptName": "01-CombatRound整轮战斗渲染·NPC自主行动票据",
+    "findRegex": "/^-?\\s*N\\d+-\\d+ \\| ([^→|\\n]+)→([^|\\n]+) \\| 行动:([^|\\n]+) \\| 结果:([^|\\n]+)/gm",
+    "replaceString": "<div class=\"dx-ticket npc\" style=\"flex-direction:row;align-items:center;gap:8px;background:rgba(95,179,196,.07);border-color:rgba(95,179,196,.28)\"><span style=\"color:#5fb3c4;font-size:10px;font-weight:700;letter-spacing:.08em\">NPC</span><span class=\"dx-actor\">$1</span><span class=\"dx-arrow\">→</span><span class=\"dx-actor\">$2</span><span style=\"color:#d8c188;font-size:11.5px\">$3</span><span style=\"margin-left:auto;color:#6fb39a;font-size:11px\">$4</span></div>",
+    "placement": [
+      2
+    ],
+    "markdownOnly": true,
+    "promptOnly": false,
+    "runOnEdit": true,
+    "disabled": false,
+    "substituteRegex": 0,
+    "minDepth": null,
+    "maxDepth": null,
+    "trimStrings": []
+  },
+  {
+    "id": "daoyuan-combat-round-footer",
+    "scriptName": "01-CombatRound整轮战斗渲染·轮末",
+    "findRegex": "/^轮末:\\s*(.+)$/gm",
+    "replaceString": "<div class=\"dx-footer\">$1</div>",
+    "placement": [
+      2
+    ],
+    "markdownOnly": true,
+    "promptOnly": false,
+    "runOnEdit": true,
+    "disabled": false,
+    "substituteRegex": 0,
+    "minDepth": null,
+    "maxDepth": null,
+    "trimStrings": []
+  },
+  {
+    "id": "daoyuan-combat-tags-hide",
+    "scriptName": "05-战斗标签-AI隐藏",
+    "findRegex": "/<\\/?(?:CombatRound|DiceCombat|DiceHack|CombatSnapshot|EnemyOverview)>/g",
+    "replaceString": "",
+    "trimStrings": [],
+    "placement": [
+      2
+    ],
+    "disabled": false,
+    "markdownOnly": false,
+    "promptOnly": true,
+    "runOnEdit": true,
+    "substituteRegex": 0,
+    "minDepth": 0,
+    "maxDepth": null
+  }
+]

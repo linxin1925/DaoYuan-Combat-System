@@ -1,0 +1,67 @@
+# macOS / editor / runtime caches
+.DS_Store
+**/.DS_Store
+**/__pycache__/
+*.py[cod]
+*.log
+*.tmp
+*~
+
+# Dependencies and generated frontend output
+**/node_modules/
+/战斗状态栏/dist/
+/oc生成脚本/dist/
+/oc生成脚本/
+
+# Nested repository metadata retained only as a local recovery backup
+/战斗状态栏/.git.nested-backup/
+
+# Accidental duplicated source snapshots; live imports use the parent folders
+/战斗状态栏/components/components/
+/战斗状态栏/services/services/
+
+# Local previews
+/战斗状态栏/preview-*.html
+/战斗状态栏/sect-preview.html
+/daoyuan-v07-combat-preview.html
+
+# Historical releases and local archives: V0.7 is the main-line release
+/V0.2/
+/V0.3/
+/V0.5/
+/V0.6/
+/replaced/
+/参考/
+/测试记录/
+/迁移记录/
+/战斗状态栏-源码备份/
+
+# Local working copies and backups
+*.bak
+/世界书/.*.json
+/最终产物/
+
+# Root-level research notes and one-off drafts; README.md is the public entrypoint
+/*.md
+!/README.md
+/*.txt
+/*.js
+
+# Old variable-update workbench is already represented by the V0.7 packaged schema
+/变量更新中/
+
+# Keep only the active V0.7 release pipeline and runtime-debug helpers
+/tools/*
+!/tools/build-v07-package.mjs
+!/tools/sync-v07-generated-components.mjs
+!/tools/validate-v07-package.mjs
+!/tools/cdp.py
+!/tools/cdp-relay.py
+!/tools/cdp-probe-tavern.py
+
+# Legacy character-local regex snapshots; V0.7/道渊-战斗正则.json is authoritative
+/战斗状态栏/0*-combat-*.json
+/战斗状态栏/combat-regex.json
+/战斗状态栏/regex-*.json
+/战斗状态栏/pnpm-lock.yaml
+/战斗状态栏/pnpm-workspace.yaml
