@@ -106,6 +106,15 @@
         '辅助领域':[],
     };
 
+    // 效果类型决定战斗职责主维；本源仅保留功法风格副维。
+    const 效果类型主维 = {
+        '强攻杀伐':'攻伐',
+        '防御守护':'御守',
+        '身法遁术':'遁速',
+        '神魂秘术':'神魂',
+        '辅助领域':'灵压',
+    };
+
     // ====== 工具函数 ======
 
     function safenum(v, def = 0) { const n = Number(v); return isNaN(n) ? def : n; }
@@ -269,11 +278,14 @@
         const 上限 = 品阶上限表[品] || 0;
         if (上限 <= 0) return 0;
         if (!本) return 0;
+        const 职责主维 = 效果类型主维[效] || 本.主维;
         let 权重 = 0;
-        if (本.主维 === dim) {
+        if (职责主维 === dim) {
             权重 = 本.权重;
+        } else if (本.主维 !== 职责主维 && 本.主维 === dim) {
+            权重 = 0.12;
         } else {
-            const 辅维 = 取辅维(本, 效);
+            const 辅维 = 取辅维(本, 效).filter(d => d !== 职责主维 && d !== 本.主维);
             权重 = 辅维权重(辅维, dim);
         }
         // 熟练度加成：即使熟练度0也有品阶基础加成(30%)，线性增长到上限
@@ -496,6 +508,13 @@
             主角.五维 = 五维;
             console.log('[战斗计算] 主角五维已写入 (基础' + 基础值 + ', ' + 战力来源.length + '来源)');
         }
+    }
+
+    /** 覆盖更新后重Roll会继承旧楼层五维；签票前同步刷新玩家攻击侧。 */
+    function _refreshPlayerCombatStats(statData) {
+        if (!statData?.主角) return false;
+        主角计算(statData);
+        return true;
     }
 
     async function 人物计算(statData) {
@@ -878,7 +897,7 @@ const 五维 = 算完整五维(基础值, 战力来源);
             命中加值: Math.round(攻伐 / 5),
             防御DC: Math.floor(御守 / 4) + Math.floor(遁速 / 6),
             伤害基础: _roundCombat(攻伐 * 0.15),
-            有效护甲: Math.floor(御守 * 0.3),
+            有效护甲: Math.floor(御守 * 0.15),
             攻击品阶骰: _取攻击品阶骰(charData),
             先攻: 遁速,
             生命: charData.生命 ?? null,
@@ -1047,13 +1066,36 @@ const 五维 = 算完整五维(基础值, 战力来源);
         return gap >= 0 ? _standardHighToLow(gap) : _standardLowToHigh(-gap);
     }
 
+    /** 五维交互：遁速修正命中、神魂差提供有限穿甲、灵压差提供有限伤害倍率。 */
+    function _fiveDimensionCombatModifier(attacker, defender) {
+        const speedGap = safenum(attacker?.五维?.遁速) - safenum(defender?.五维?.遁速);
+        const soulGap = safenum(attacker?.五维?.神魂) - safenum(defender?.五维?.神魂);
+        const pressureGap = safenum(attacker?.五维?.灵压) - safenum(defender?.五维?.灵压);
+        const speedHit = speedGap >= 20 ? 4 : speedGap >= 10 ? 2 : 0;
+        const armorPenetration = Math.min(0.3, Math.max(0, Math.trunc(soulGap / 10) * 0.1));
+        const pressureMultiplier = _roundCombat(
+            Math.min(1.25, Math.max(0.75, 1 + Math.trunc(pressureGap / 10) * 0.05)),
+            2,
+        );
+        return { speedGap, soulGap, pressureGap, speedHit, armorPenetration, pressureMultiplier };
+    }
+
+    function _regularDamageForResult(result, damageBase, damageRoll, armor) {
+        const normal = Math.max(1, safenum(damageBase) + safenum(damageRoll) - safenum(armor));
+        if (result === '擦伤') return normal * 0.5;
+        if (result === '命中' || result === '暴击') return normal;
+        return 0;
+    }
+
     function _settleAttackTicket(attacker, defender, protagonist, difficulty, seed, id, 技能名 = '') {
         const fortune = _resolveFortuneModifier(attacker, defender);
         const direction = _directionResult(attacker, defender, protagonist, difficulty);
-        const rollA = _deterministicDie(`${seed}:${attacker.name}`, 20, 1);
-        const rollB = _deterministicDie(`${seed}:${attacker.name}`, 20, 2);
+        const five = _fiveDimensionCombatModifier(attacker, defender);
+        const ticketSeed = `${seed}:${attacker.name}:${defender.name}:${id}:${技能名 || '普通攻击'}`;
+        const rollA = _deterministicDie(ticketSeed, 20, 1);
+        const rollB = _deterministicDie(ticketSeed, 20, 2);
         const chosen = fortune.攻击优势 ? Math.max(rollA, rollB) : rollA;
-        const check = chosen + attacker.命中加值;
+        const check = chosen + attacker.命中加值 + five.speedHit;
         const naturalOne = chosen === 1 && !fortune.必中;
         let result = '落空';
         if (!naturalOne) {
@@ -1063,18 +1105,15 @@ const 五维 = 算完整五维(基础值, 战力来源);
         }
 
         const sides = _dieSides(attacker.攻击品阶骰);
-        const damageRoll = _deterministicDie(`${seed}:${attacker.name}`, sides, 1);
+        const damageRoll = _deterministicDie(ticketSeed, sides, 1);
         const crit = result === '暴击';
-        const armor = crit ? Math.floor(defender.有效护甲 / 2) : defender.有效护甲;
-        let regular = 0;
-        if (result === '擦伤') regular = 1;
-        else if (result === '命中' || result === '暴击') {
-            regular = Math.max(1, attacker.伤害基础 + damageRoll - armor);
-        }
+        const originalArmor = crit ? Math.floor(defender.有效护甲 / 2) : defender.有效护甲;
+        const armor = Math.floor(originalArmor * (1 - five.armorPenetration));
+        const regular = _regularDamageForResult(result, attacker.伤害基础, damageRoll, armor);
 
         let damage = 0;
         if (regular > 0 && direction.倍率 > 0) {
-            damage = Math.max(1, Math.floor(regular * (crit ? 1.5 : 1) * fortune.伤害倍率 * direction.倍率));
+            damage = Math.max(1, Math.floor(regular * (crit ? 1.5 : 1) * fortune.伤害倍率 * five.pressureMultiplier * direction.倍率));
         }
         if (direction.处决 && result !== '落空') {
             result = '合法处决';
@@ -1091,7 +1130,7 @@ const 五维 = 算完整五维(基础值, 战力来源);
             技能: 技能名,
             result,
             damage,
-            text: `${id} | ${attacker.name}→${defender.name} | ${技能段}D20:${rollText}+${attacker.命中加值}=${check} vs DC${defender.防御DC} | ${attacker.攻击品阶骰}:${damageRoll}+基础${attacker.伤害基础}-护甲${armor} | 气运:${fortune.说明}(×${fortune.伤害倍率}) | 境界:${direction.说明} | 结果:${result} | 最终伤害:${damage}`,
+            text: `${id} | ${attacker.name}→${defender.name} | ${技能段}D20:${rollText}+攻伐${attacker.命中加值}+遁速${five.speedHit}=${check} vs DC${defender.防御DC} | ${attacker.攻击品阶骰}:${damageRoll}+基础${attacker.伤害基础}-护甲${armor}${five.armorPenetration > 0 ? `（神魂穿甲${Math.round(five.armorPenetration * 100)}%，原${originalArmor}）` : ''}${result === '擦伤' ? '；擦伤×0.5' : ''} | 灵压:差${five.pressureGap >= 0 ? '+' : ''}${five.pressureGap}(×${five.pressureMultiplier}) | 气运:${fortune.说明}(×${fortune.伤害倍率}) | 境界:${direction.说明} | 结果:${result} | 最终伤害:${damage}`,
         };
     }
 
@@ -1215,7 +1254,8 @@ const 五维 = 算完整五维(基础值, 战力来源);
         lines.push('=== 唯一输出格式（强制，不要代码围栏）===');
         lines.push('正文结束后，输出一对尖括号包裹的 CombatRound 标签（开标签与闭标签写法同上，无空格），正文按下列结构逐行填写：');
         lines.push(`轮数: ${round}`);
-        lines.push('敌情: [实际参战敌人摘要；伤势只能按HP比例写：>70%=受创/轻伤，31%~70%=重伤，1%~30%=濒死，≤0=死亡；未知HP不写伤势，暴击不等于重伤]');
+        lines.push('敌情:');
+        lines.push('[逐字复制上方“=== 敌情 ===”内的每一条敌人数据行，禁止摘要、改写、合并或添加伤势词；多个敌人逐行复制]');
         lines.push('结算:');
         lines.push('- [逐字复制已发生动作对应的完整票据；多次攻击按行动顺序逐行列出，禁止拆成多个标签]');
         lines.push('NPC行动: [仅NPC实际参战时输出：N{轮数}-{序号} | NPC名→目标名 | 行动:简述 | 结果:叙事结果；未参战则省略整行；N票据只展示，不结算伤害]');
@@ -1554,6 +1594,7 @@ const 五维 = 算完整五维(基础值, 战力来源);
                 (type, _option, dryRun) => {
                     if (dryRun || ['quiet', 'impersonate'].includes(String(type))) return;
                     const { statData, userMessage, assistantMessage, contextAssistantId, baseMessageId, allowSameMessageId } = _getLatestCombatContext(type);
+                    if (statData) _refreshPlayerCombatStats(statData);
                     const autonomyRequested = String(type || '').toLowerCase() === 'normal' && _hasCombatAutonomyCommand(userMessage);
                     if (autonomyRequested) {
                         _injectCombatSkipPrompt(statData, contextAssistantId);
@@ -1595,6 +1636,10 @@ const 五维 = 算完整五维(基础值, 战力来源);
             _playerCommandText, _hasExplicitCombatIntent, _resolveForcedEnemyNames, _resolveCastSkills, _identifyCombatants,
             _buildCombatTickets, _activeMessageText, _selectCombatContextMessages, _hasValidCombatRound, _restoreCombatState,
             _hasCombatAutonomyCommand, _buildCombatAutonomyTicket,
+            _calcCombatPanel, _calcFiveStats: 算完整五维,
+            _fiveDimensionCombatModifier,
+            _regularDamageForResult,
+            _refreshPlayerCombatStats,
             _parseRealm: parse境界, _playerToEnemy, _enemyToPlayer,
         };
     } else {

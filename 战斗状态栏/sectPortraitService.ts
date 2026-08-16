@@ -4,8 +4,19 @@ const INDEX_KEY = 'daoyuan_sect_portrait_index';
 
 type PortraitRegistry = Record<string, string | string[]>;
 
-/** 2026-08-03《宗门.xlsx》暂定默认图集；玩家本地配置仍具有最高优先级。 */
+/** 2026-08-03《宗门.xlsx》与 2026-08-16《images (3).xlsx》默认图集；玩家本地配置仍具有最高优先级。 */
 const BUILT_IN_PORTRAITS: PortraitRegistry = {
+  蛟龙一族: ['https://p.uuu.ovh/2026/08/11/X00WwctT.png', 'https://p.uuu.ovh/2026/08/11/1tNmHXte.png'],
+  血神宫: ['https://p.uuu.ovh/2026/08/11/urcMSdjE.png'],
+  万魂殿: ['https://p.uuu.ovh/2026/08/11/jWSywXMY.png', 'https://p.uuu.ovh/2026/08/11/H9vPdRuy.png'],
+  万法宗: ['https://p.uuu.ovh/2026/08/11/KjWtUAH0.png', 'https://p.uuu.ovh/2026/08/11/eqrI0vkj.png'],
+  合欢宗: ['https://p.uuu.ovh/2026/08/11/7qt9qryz.png'],
+  星道宗: ['https://p.uuu.ovh/2026/08/11/JRxh0Mdg.png', 'https://p.uuu.ovh/2026/08/11/CCD46Jp7.png'],
+  湮丹宗: ['https://p.uuu.ovh/2026/08/11/YkLGDt9T.png', 'https://p.uuu.ovh/2026/08/11/akqKe4R4.png'],
+  灵墟宗: ['https://p.uuu.ovh/2026/08/11/OYaxY20m.png', 'https://p.uuu.ovh/2026/08/11/wERQsnj6.png'],
+  青玉宗: ['https://p.uuu.ovh/2026/08/11/Qx6999De.png', 'https://p.uuu.ovh/2026/08/11/5IVWVpib.png'],
+  符韵门: ['https://p.uuu.ovh/2026/08/11/j6LSFjp8.png', 'https://p.uuu.ovh/2026/08/11/2hneHNgT.png'],
+  阵天宗: ['https://p.uuu.ovh/2026/08/11/xQURXXUv.png'],
   五色孔雀族: ['https://p.uuu.ovh/2026/08/03/a1NqLky4.png', 'https://p.uuu.ovh/2026/08/03/GbyfM394.png'],
   天机阁: ['https://p.uuu.ovh/2026/08/03/9l7MFIS4.png'],
   广寒宫: ['https://p.uuu.ovh/2026/08/03/hg7cuzZt.png', 'https://p.uuu.ovh/2026/08/03/hhd5tD8r.png'],

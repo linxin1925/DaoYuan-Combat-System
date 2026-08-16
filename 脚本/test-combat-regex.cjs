@@ -99,7 +99,11 @@ assert.match(cot, /轮数:.*\n敌情:.*\n结算:\n- .*\nNPC行动:.*\n轮末:/s)
 assert.doesNotMatch(cot, /<\/?CombatRound>/);
 assert.match(cot, /标签名、字段名、字段顺序、冒号、换行和票据文本必须严格保持/);
 assert.match(cot, /敌情行、R类票据及其ID和数字必须逐字复制脚本注入内容/);
+assert.match(cot, /敌情:\n\[逐字复制脚本注入“=== 敌情 ===”内的每一条敌人数据行/);
 assert.match(cot, /一个且仅一个/);
+
+const helperSource = fs.readFileSync('脚本/helper-combat.js', 'utf8');
+assert.match(helperSource, /lines\.push\('敌情:'\);\s*lines\.push\('\[逐字复制上方“=== 敌情 ===”内的每一条敌人数据行/);
 
 const worldbook = JSON.parse(fs.readFileSync('V0.7/道渊-战斗世界书 V0.7.json', 'utf8'));
 const reasonEntry = Object.values(worldbook.entries || {}).find(entry => Number(entry.uid) === 22);

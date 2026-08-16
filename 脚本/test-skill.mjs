@@ -76,6 +76,38 @@ const statData = {
   },
 };
 
+// ===== 0. 效果类型决定战斗主职，本源保留为副维 =====
+console.log('== 0. 功法职责五维映射 ==');
+const roleStats = helper._calcFiveStats(49, [
+  { 名: '九阳神功', 品: '天阶', 熟: 1, 本: { 主维: '神魂', 权重: 0.8, 辅: [] }, 效: '强攻杀伐' },
+  { 名: '七星剑法', 品: '天阶', 熟: 1, 本: { 主维: '灵压', 权重: 0.7, 辅: ['攻伐','御守','遁速','神魂'] }, 效: '强攻杀伐' },
+]);
+check('强攻杀伐九阳计入攻伐主维', roleStats.攻伐.加成来源.九阳神功 === 20, `实际=${roleStats.攻伐.加成来源.九阳神功}`);
+check('强攻杀伐七星计入攻伐主维', roleStats.攻伐.加成来源.七星剑法 === 17, `实际=${roleStats.攻伐.加成来源.七星剑法}`);
+check('光本源保留神魂风格副维', roleStats.神魂.加成来源.九阳神功 === 3, `实际=${roleStats.神魂.加成来源.九阳神功}`);
+check('星辰本源保留灵压风格副维', roleStats.灵压.加成来源.七星剑法 === 3, `实际=${roleStats.灵压.加成来源.七星剑法}`);
+check('两部强攻功法叠加后攻伐49→86', roleStats.攻伐.合计 === 86, `实际=${roleStats.攻伐.合计}`);
+const weaponStats = helper._calcFiveStats(49, [
+  { 名: '器物:星河剑', 品: '地阶', 熟: 80, 本: { 主维: '灵压', 权重: 0.7, 辅: ['攻伐'] }, 效: '强攻杀伐' },
+]);
+check('可用攻伐器物直接叠入攻伐五维', weaponStats.攻伐.合计 > 49 && weaponStats.攻伐.加成来源['器物:星河剑'] > 0, JSON.stringify(weaponStats.攻伐));
+
+console.log('== 0.1 五维战斗交互 ==');
+const neutral = { 五维: { 遁速: 50, 神魂: 50, 灵压: 50 } };
+const fast = helper._fiveDimensionCombatModifier({ 五维: { 遁速: 70, 神魂: 50, 灵压: 50 } }, neutral);
+check('遁速领先20提供命中+4', fast.speedHit === 4, JSON.stringify(fast));
+check('遁速命中修正上限为+4', helper._fiveDimensionCombatModifier({ 五维: { 遁速: 500, 神魂: 50, 灵压: 50 } }, neutral).speedHit === 4);
+const soulPen = helper._fiveDimensionCombatModifier({ 五维: { 遁速: 50, 神魂: 80, 灵压: 50 } }, neutral);
+check('神魂领先30提供30%穿甲', soulPen.armorPenetration === 0.3, JSON.stringify(soulPen));
+check('神魂穿甲上限为30%', helper._fiveDimensionCombatModifier({ 五维: { 遁速: 50, 神魂: 500, 灵压: 50 } }, neutral).armorPenetration === 0.3);
+check('神魂落后不产生负穿甲', helper._fiveDimensionCombatModifier({ 五维: { 遁速: 50, 神魂: 1, 灵压: 50 } }, neutral).armorPenetration === 0);
+check('灵压领先20产生×1.1', helper._fiveDimensionCombatModifier({ 五维: { 遁速: 50, 神魂: 50, 灵压: 70 } }, neutral).pressureMultiplier === 1.1);
+check('灵压落后20产生×0.9', helper._fiveDimensionCombatModifier({ 五维: { 遁速: 50, 神魂: 50, 灵压: 30 } }, neutral).pressureMultiplier === 0.9);
+check('灵压倍率限制×0.75~×1.25', helper._fiveDimensionCombatModifier({ 五维: { 遁速: 50, 神魂: 50, 灵压: 500 } }, neutral).pressureMultiplier === 1.25 && helper._fiveDimensionCombatModifier({ 五维: { 遁速: 50, 神魂: 50, 灵压: -500 } }, neutral).pressureMultiplier === 0.75);
+check('擦伤取正常伤害50%', helper._regularDamageForResult('擦伤', 12.9, 12, 7) === 8.95);
+check('命中保留完整正常伤害', helper._regularDamageForResult('命中', 12.9, 12, 7) === 17.9);
+check('落空伤害为0', helper._regularDamageForResult('落空', 12.9, 12, 7) === 0);
+
 // ===== 2. 技能精确协议解析 =====
 console.log('== 2. 技能顺序解析 ==');
 function castSkills(sd, msg) {
@@ -103,11 +135,11 @@ function identify(stat, buff) {
   return helper._identifyCombatants(stat, { forceCombat: true, forcedEnemyNames: new Set(['妖狼']), skillBuff: buff });
 }
 const noBuff = identify(statData, []);
-check('无buff：主角有效护甲=15', noBuff.主角?.有效护甲 === 15, `实际=${noBuff.主角?.有效护甲}`);
+check('无buff：主角有效护甲=7', noBuff.主角?.有效护甲 === 7, `实际=${noBuff.主角?.有效护甲}`);
 check('无buff：主角攻伐=50', noBuff.主角?.五维?.攻伐 === 50, `实际=${noBuff.主角?.五维?.攻伐}`);
 
 const defBuff = identify(statData, [{ 类型: '防御' }]);
-check('防御buff：护甲 15→22', defBuff.主角?.有效护甲 === 22, `实际=${defBuff.主角?.有效护甲}`);
+check('防御buff：护甲 7→10', defBuff.主角?.有效护甲 === 10, `实际=${defBuff.主角?.有效护甲}`);
 
 const auxBuff = identify(statData, [{ 类型: '辅助' }]);
 check('辅助buff：攻伐 50→60', auxBuff.主角?.五维?.攻伐 === 60, `实际=${auxBuff.主角?.五维?.攻伐}`);
@@ -115,7 +147,7 @@ check('辅助buff：命中加值 12', auxBuff.主角?.命中加值 === 12, `实�
 check('辅助buff：伤害基础 9', auxBuff.主角?.伤害基础 === 9, `实际=${auxBuff.主角?.伤害基础}`);
 
 const dbl = identify(statData, [{ 类型: '防御' }, { 类型: '辅助' }]);
-check('双buff：护甲22 + 攻伐60', dbl.主角?.有效护甲 === 22 && dbl.主角?.五维?.攻伐 === 60, `实际=护甲${dbl.主角?.有效护甲}/攻伐${dbl.主角?.五维?.攻伐}`);
+check('双buff：护甲10 + 攻伐60', dbl.主角?.有效护甲 === 10 && dbl.主角?.五维?.攻伐 === 60, `实际=护甲${dbl.主角?.有效护甲}/攻伐${dbl.主角?.五维?.攻伐}`);
 
 // ===== 4. 强制目标并入（中立妖兽也可打）=====
 console.log('== 4. 强制目标并入 ==');
@@ -138,9 +170,13 @@ check('点名目标存在时不扩张到其他敌对人物', wolfCombat.敌人.e
 const tickets = helper._buildCombatTickets(wolfCombat, { value: 'test', round: 0 }, '普通', { 玩家攻击技能: attackSkills });
 check('2 个攻击技能 → 2 张独立票据', tickets.length === 2, `实际=${tickets.length}`);
 check('票据 ID 唯一（可各结算一次）', new Set(tickets.map(t => t.id)).size === 2);
+check('独立技能使用独立骰种', tickets[0].text.match(/D20:([^+]+)/)?.[1] !== tickets[1].text.match(/D20:([^+]+)/)?.[1] || tickets[0].text.match(/D12:(\d+)/)?.[1] !== tickets[1].text.match(/D12:(\d+)/)?.[1]);
 check('票据均指向妖狼', tickets.every(t => t.defender === '妖狼'));
 check('权威票据攻击者仅为玩家', tickets.every(t => t.attacker === '陈渊'));
 check('权威票据不包含NPC/敌方方向', tickets.every(t => !['温小暖', '血屠老祖', '妖狼'].includes(t.attacker)));
+check('票据写入神魂穿甲', tickets.every(t => t.text.includes('神魂穿甲20%')), tickets[0]?.text);
+check('票据写入灵压差倍率', tickets.every(t => t.text.includes('灵压:差+20(×1.1)')), tickets[0]?.text);
+check('票据明确拆分攻伐与遁速命中项', tickets.every(t => /D20:.*\+攻伐\d+\+遁速\d+=/.test(t.text)), tickets[0]?.text);
 const directTickets = helper._buildCombatTickets(wolfCombat, { value: 'direct', round: 0 }, '普通', { 玩家攻击技能: [] });
 check('普通点名攻击只生成玩家A/S候选', directTickets.length === 2 && directTickets.every(t => t.attacker === '陈渊' && t.defender === '妖狼'));
 
@@ -198,7 +234,7 @@ check('C: 蓄势攻击票据增幅体现', cPanel.主角?.五维?.攻伐 === 60)
 const d = mockBuffMachine([{ 类型: '防御' }], false, true, { 防御: 0, 辅助: 0 });
 check('D: 防御+被攻击 → 减伤消耗归0', d.防御 === 0, `实际=${d.防御}`);
 const dPanel = identify(statData, [{ 类型: '防御' }]);
-check('D: 被攻击票据护甲×1.5（15→22）', dPanel.主角?.有效护甲 === 22, `实际=${dPanel.主角?.有效护甲}`);
+check('D: 被攻击票据护甲×1.5（7→10）', dPanel.主角?.有效护甲 === 10, `实际=${dPanel.主角?.有效护甲}`);
 // E: 辅助+防御同时施展，本轮只攻击不被打 → 辅助消耗、防御蓄势递减
 const e = mockBuffMachine([{ 类型: '辅助' }, { 类型: '防御' }], true, false, { 防御: 0, 辅助: 0 });
 check('E: 双施放 攻击不被打 → 辅助0/防御2', e.辅助 === 0 && e.防御 === 2, `实际=辅助${e.辅助}/防御${e.防御}`);

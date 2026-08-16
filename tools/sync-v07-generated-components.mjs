@@ -23,6 +23,9 @@ AI自主裁决票据（玩家主动、单次）:
   - 额外变量模型只按本轮正文已经明确发生的结果如实更新，包括主角死亡；不得沿用旧票据，不得因对象是主角而拒绝死亡写回。
   - 票据不延续到下一轮、继续生成、重Roll、删除楼层后的重建或其他楼层。`;
 
+const oldEnemyOutput = '敌情: [实际参战敌人的姓名、境界与简短状态；伤势只能按HP比例：>70%=受创/轻伤，31%~70%=重伤，1%~30%=濒死，≤0=死亡；未知HP不写伤势，暴击不等于重伤]';
+const exactEnemyOutput = '敌情:\n[逐字复制脚本注入“=== 敌情 ===”内的每一条敌人数据行；禁止摘要、改写或合并；多个敌人逐行填写]';
+
 for (const filename of ['道渊-战斗世界书.json', '道渊-战斗世界书 V0.7.json']) {
   const targetPath = path.join(release, filename);
   const targetWorldbook = JSON.parse(fs.readFileSync(targetPath, 'utf8'));
@@ -33,6 +36,11 @@ for (const filename of ['道渊-战斗世界书.json', '道渊-战斗世界书 V
   targetDcEntry.comment = sourceDcEntry.comment;
   targetDcEntry.content = sourceDcEntry.content;
   targetReasonEntry.content = targetReasonEntry.content.replace(/\n\n(?:战斗脚本豁免|AI自主裁决票据)（玩家主动、单次）:[\s\S]*$/, '') + combatSkipPolicy;
+  for (const entry of Object.values(targetWorldbook.entries ?? {})) {
+    if (typeof entry?.content === 'string' && entry.content.includes(oldEnemyOutput)) {
+      entry.content = entry.content.replace(oldEnemyOutput, exactEnemyOutput);
+    }
+  }
   fs.writeFileSync(targetPath, `${JSON.stringify(targetWorldbook, null, 2)}\n`);
   console.log(`同步原世界书 UID 122: ${path.relative(root, targetPath)}`);
   console.log(`同步世界书 UID 22 AI自主裁决票据约束: ${path.relative(root, targetPath)}`);

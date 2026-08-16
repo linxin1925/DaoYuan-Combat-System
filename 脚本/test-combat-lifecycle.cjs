@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+global._ = { isEqual: (a, b) => JSON.stringify(a) === JSON.stringify(b) };
 const {
   _activeMessageText,
   _selectCombatContextMessages,
@@ -6,7 +7,28 @@ const {
   _restoreCombatState,
   _hasCombatAutonomyCommand,
   _buildCombatAutonomyTicket,
+  _refreshPlayerCombatStats,
 } = require('./helper-combat.js');
+
+const stalePlayerState = {
+  主角: {
+    姓名: '萧暮寒', 境界: '金丹初期（DC:49）',
+    五维: {
+      攻伐: { 基础: 49, 加成来源: { '功法:七星剑法': 2 }, 合计: 51 },
+      御守: { 基础: 49, 加成来源: {}, 合计: 49 },
+      遁速: { 基础: 49, 加成来源: {}, 合计: 49 },
+      神魂: { 基础: 49, 加成来源: { '功法:九阳神功': 20 }, 合计: 69 },
+      灵压: { 基础: 49, 加成来源: { '功法:七星剑法': 17 }, 合计: 66 },
+    },
+    功法: {
+      九阳神功: { 品阶: '天阶', 本源: '异种-光', 效果类型: '强攻杀伐', 熟练度: 1 },
+      七星剑法: { 品阶: '天阶', 本源: '异种-星辰', 效果类型: '强攻杀伐', 熟练度: 1 },
+    },
+  },
+};
+assert.equal(_refreshPlayerCombatStats(stalePlayerState), true);
+assert.equal(stalePlayerState.主角.五维.攻伐.合计, 86, '重Roll生成前必须把旧攻伐51刷新为新版攻伐86');
+assert.equal(stalePlayerState.主角.五维.攻伐.加成来源['功法:九阳神功'], 20, '九阳强攻必须在当轮签票前进入攻伐');
 
 const users = [{ message_id: 57, message: '攻击赤尾风狐' }];
 const assistants = [

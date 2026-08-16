@@ -15,6 +15,10 @@ const helperPath = path.join(outDir, '道渊-战斗计算脚本.json');
 const sectPath = path.join(outDir, '道渊-宗门系统脚本.json');
 const statusbarPath = path.join(outDir, '道渊-战斗状态栏.json');
 const regexPath = path.join(outDir, '道渊-战斗正则.json');
+const componentDir = path.join(outDir, '组件');
+const phonePath = path.join(componentDir, '道渊小手机V0.8测试.json');
+const beautifyLoadingPath = path.join(componentDir, '美化变量更新中.json');
+const beautifyCompletePath = path.join(componentDir, '美化完整变量更新.json');
 
 const outJsonPath = path.join(outDir, '道渊-v5.3-战斗系统-V0.7-发行版.json');
 const outPngPath = path.join(outDir, '道渊-v5.3-战斗系统-V0.7-发行版.png');
@@ -26,6 +30,9 @@ const helper = JSON.parse(fs.readFileSync(helperPath, 'utf8'));
 const sect = JSON.parse(fs.readFileSync(sectPath, 'utf8'));
 const statusbar = JSON.parse(fs.readFileSync(statusbarPath, 'utf8'));
 const combatRegexes = JSON.parse(fs.readFileSync(regexPath, 'utf8'));
+const phone = JSON.parse(fs.readFileSync(phonePath, 'utf8'));
+const beautifyLoading = JSON.parse(fs.readFileSync(beautifyLoadingPath, 'utf8'));
+const beautifyComplete = JSON.parse(fs.readFileSync(beautifyCompletePath, 'utf8'));
 const zodSource = fs.readFileSync(zodPath, 'utf8').trim();
 
 // ---------- 校验 ----------
@@ -35,6 +42,10 @@ if (worldbookEntries.length !== 330) throw new Error(`世界书条目数异常: 
 if (Math.max(...worldbookEntries.map(e => e.uid)) !== 329) throw new Error('世界书最大UID不是329');
 if (!Array.isArray(card.data?.extensions?.regex_scripts)) throw new Error('源卡缺少 regex_scripts');
 if (!Array.isArray(card.data?.extensions?.tavern_helper?.scripts)) throw new Error('源卡缺少 TavernHelper scripts');
+if (phone.type !== 'script' || !phone.id || !phone.content) throw new Error('小手机不是有效的 TavernHelper 脚本');
+for (const regex of [beautifyLoading, beautifyComplete]) {
+  if (!regex.id || !regex.scriptName || !regex.findRegex) throw new Error('变量美化组件不是有效的卡内正则');
+}
 
 // ---------- 世界书条目转换（V3 卡格式） ----------
 function toCharacterBookEntry(entry) {
@@ -123,8 +134,28 @@ sect.name = String(sect.name ?? '').replaceAll('V0.6.11', 'V0.7');
 sect.content = String(sect.content ?? '').replaceAll('V0.6.11', 'V0.7');
 Object.assign(embeddedSect, sect, { enabled: true });
 
+// 小手机作为独立 TavernHelper 脚本内嵌；按稳定 ID 重复构建时就地更新。
+const embeddedPhone = scripts.find(s => s.id === phone.id);
+if (embeddedPhone) Object.assign(embeddedPhone, phone, { enabled: true });
+else scripts.push({ ...phone, enabled: true });
+
 // ---------- 正则处理 ----------
 const embeddedRegexes = card.data.extensions.regex_scripts;
+
+// 新美化正则沿用了原版 UUID：保留原版并关闭，新版改用独立稳定 ID 且默认开启。
+const beautifySpecs = [
+  { source: beautifyLoading, id: 'dy-v08-beautify-variable-loading' },
+  { source: beautifyComplete, id: 'dy-v08-beautify-variable-complete' },
+];
+for (const { source, id } of beautifySpecs) {
+  const original = embeddedRegexes.find(regex => regex.id === source.id);
+  if (!original) throw new Error(`源卡缺少待关闭的原版变量美化正则: ${source.id}`);
+  original.disabled = true;
+  const replacement = { ...source, id, disabled: false };
+  const existingIndex = embeddedRegexes.findIndex(regex => regex.id === id);
+  if (existingIndex >= 0) Object.assign(embeddedRegexes[existingIndex], replacement);
+  else embeddedRegexes.splice(embeddedRegexes.indexOf(original) + 1, 0, replacement);
+}
 
 // 1. 删除历史绝色榜人物注入正则；已清理过的 V0.7 壳允许零命中。
 const keptRegexes = embeddedRegexes.filter(r => !String(r.scriptName ?? '').includes('绝色榜人物注入'));
