@@ -15,7 +15,6 @@ const helperPath = path.join(outDir, '道渊-战斗计算脚本.json');
 const sectPath = path.join(outDir, '道渊-宗门系统脚本.json');
 const statusbarPath = path.join(outDir, '道渊-战斗状态栏.json');
 const regexPath = path.join(outDir, '道渊-战斗正则.json');
-const cotPath = path.join(outDir, '道渊-战斗CoT-通用版.txt');
 
 const outJsonPath = path.join(outDir, '道渊-v5.3-战斗系统-V0.7-发行版.json');
 const outPngPath = path.join(outDir, '道渊-v5.3-战斗系统-V0.7-发行版.png');
@@ -28,7 +27,6 @@ const sect = JSON.parse(fs.readFileSync(sectPath, 'utf8'));
 const statusbar = JSON.parse(fs.readFileSync(statusbarPath, 'utf8'));
 const combatRegexes = JSON.parse(fs.readFileSync(regexPath, 'utf8'));
 const zodSource = fs.readFileSync(zodPath, 'utf8').trim();
-const cotSource = fs.readFileSync(cotPath, 'utf8').trim();
 
 // ---------- 校验 ----------
 if (card.spec !== 'chara_card_v3' || card.spec_version !== '3.0') throw new Error('源卡不是 Character Card V3');
@@ -96,12 +94,13 @@ card.data.character_book = {
   entries: worldbookEntries.map(toCharacterBookEntry),
 };
 card.data.extensions.world = '道渊-战斗世界书 V0.7';
+const combatPackageMetadata = { ...(card.data.extensions.daoyuan_combat_package ?? {}) };
+delete combatPackageMetadata.cot_injection;
 card.data.extensions.daoyuan_combat_package = {
-  ...(card.data.extensions.daoyuan_combat_package ?? {}),
+  ...combatPackageMetadata,
   version: 'V0.7',
   note: '内嵌V0.7世界书、战斗/MVU/宗门脚本及状态栏；玩家只需安装战斗CoT，宗门协议由宗门脚本在每次正式生成前统一注入。',
   checkpoint: 'V0.7：移除玉简/绝色榜/动向；灵宠面板新增心声；精确技能协议“施展「技能」鈾→攻击「目标」”；玩家攻击目标完全一致匹配；严格CombatRound渲染边界；NPC自主展示票据',
-  cot_injection: cotSource,
 };
 
 // ---------- TavernHelper 脚本替换 ----------

@@ -588,6 +588,41 @@ const 五维 = 算完整五维(基础值, 战力来源);
     let _combatBuffs = { 防御: 0, 辅助: 0 };
     let _pendingCombatGate = null;
     const _generationBuffSnapshots = new Map();
+    const COMBAT_AUTONOMY_COMMAND = '「AI自主裁决·后果自负」';
+
+    function _buildCombatAutonomyTicket() {
+        return [
+            '=== 道渊战斗AI自主裁决票据（脚本签发）===',
+            `玩家已在最新用户消息中发送精确协议“${COMBAT_AUTONOMY_COMMAND}”，确认接受包括主角死亡在内的一切合理后果。此票据仅对本次普通正式生成有效。`,
+            '【裁决依据】直接依据当前剧情上下文、世界书规则以及已注入的完整<status_current_variables>（即当前stat_data）进行裁决；其中已有主角状态、功法技能、气运、器物资源、人物、道侣、灵宠、妖兽与战斗状态，禁止重复索要、杜撰或忽略这些数据。',
+            '【代打目的·强制】玩家触发本协议，就是要求AI接管当前敌对遭遇并通过战斗解决已经存在的敌人。本轮必须优先完整演绎并结清这场战斗，不得把协议解释为观察、尾随、交涉、绕行、避战或普通剧情推进，也不得沿用用户消息中与代打目的冲突的后续剧情安排。战斗结束后才可按实际结果继续极短收尾。',
+            '【敌人识别·强制】开战前必须严格依据当前stat_data中的敌对状态、现场已经发生的攻击/追杀/围猎/威胁行为及既有剧情事实判断真正敌人。只对确认的敌人进行代打；中立、友方、同伴、仅仅在场或尚未表现敌意的对象不得因为本协议而被强行列为敌人。不得凭空创造敌人、篡改立场或为了满足战斗而让中立者无因袭击。若客观上没有任何可确认敌人，必须明确保持非战斗，不得伪造胜负。',
+            '【气运必须参与】必须逐项读取并纳入stat_data.主角.气运中的全部气运。常驻/被动气运始终按原文生效；自动或条件型气运一旦战况满足原文条件就必须触发；主动型气运由AI在自主裁决中结合战术需要自行决定发动，不要求玩家另行点名。不得因为气运数量多、效果强或玩家未逐项声明而忽略。气运只按各自原文范围发挥，不得删减，也不得扩写原文没有的能力。',
+            '【自主判断】根据当前stat_data与剧情事实自行判断谁敌谁友、谁实际在场、谁会参战，以及各方能力、动机、资源和环境，再演绎完整结果；不要输出核对清单。',
+            '【无主角保护】主角身份本身不额外提供命中、免伤、幸存或胜利加成，但主角已有气运的全部明确效果必须正常参与裁决。综合气运后若仍然敌强我弱、资源不足或战术失败，必须允许主角落败、重伤、被俘、逃亡失败乃至生命归零并真实死亡；不得为维持剧情而强行让敌人降智、放水、错失杀机或让同伴凭空救场。',
+            '【合理性边界】同样不得为了“证明会死”而无因处死主角。胜、负、伤、逃、俘、死都必须由当前事实与本轮事件支持；用户只能决定尝试，不能指定结果。',
+            '【输出边界】本票据只供生成前内部裁决，不得在回复中复制、展示、摘要或渲染。正文只按当前预设原本的叙事格式生成；禁止输出CombatRound、票据ID、敌情/结算/NPC行动等机器分段、DC/公式/血条数据，禁止创造任何新的自主裁决标签。',
+            '本轮由此AI自主裁决票据替代确定性数值票据与CombatRound门禁；不要沿用、补造或重算旧票据。额外变量模型必须按普通正文已明确发生的生命、灵力、伤势、状态、死亡及同伴结果如实更新，不得因对象是主角而拒绝死亡写回。',
+            '本票据不延续到下一轮、继续生成、重Roll、删除楼层后的重建或其他聊天楼层。',
+        ].join('\n');
+    }
+
+    function _hasCombatAutonomyCommand(userMessage) {
+        return String(userMessage || '').includes(COMBAT_AUTONOMY_COMMAND);
+    }
+
+    function _injectCombatSkipPrompt(statData, sourceMessageId) {
+        _pendingCombatGate = null;
+        if (_combatInjected && typeof uninjectPrompts === 'function') uninjectPrompts([COMBAT_INJECT_ID]);
+        if (typeof injectPrompts !== 'function') return false;
+        injectPrompts([{ id: COMBAT_INJECT_ID, position: 'in_chat', depth: _getCombatInjectDepth(), role: 'system', content: _buildCombatAutonomyTicket(statData, sourceMessageId), should_scan: false }], { once: false });
+        _combatInjected = true;
+        try {
+            (window.parent || window).__DAOYUAN_COMBAT_SKIP_DEBUG__ = { ts: Date.now(), action: 'consumed', sourceMessageId: String(sourceMessageId) };
+        } catch (e) {}
+        console.warn('[道渊战斗V0.6] AI自主裁决票据已签发：本次普通生成由AI依据现有能力与真实风险裁决');
+        return true;
+    }
 
     /** seed 伪随机骰子池（仿CP2077 _genPool），避免Math.random导致每轮结果不稳定 */
     function _genD20Pool(seed, count) {
@@ -1434,6 +1469,7 @@ const 五维 = 算完整五维(基础值, 战力来源);
             statData: runtime.getMvuData({ type: 'message', message_id: String(selected.stateMessage.message_id) })?.stat_data || null,
             userMessage: _activeMessageText(selected.userMessage),
             assistantMessage: _activeMessageText(selected.contextAssistant),
+            contextAssistantId: selected.contextAssistant?.message_id ?? null,
             baseMessageId: selected.stateMessage.message_id,
             allowSameMessageId: /continue/i.test(String(generationType)),
         };
@@ -1517,7 +1553,12 @@ const 五维 = 算完整五维(基础值, 战力来源);
                 tavern_events.GENERATION_AFTER_COMMANDS,
                 (type, _option, dryRun) => {
                     if (dryRun || ['quiet', 'impersonate'].includes(String(type))) return;
-                    const { statData, userMessage, assistantMessage, baseMessageId, allowSameMessageId } = _getLatestCombatContext(type);
+                    const { statData, userMessage, assistantMessage, contextAssistantId, baseMessageId, allowSameMessageId } = _getLatestCombatContext(type);
+                    const autonomyRequested = String(type || '').toLowerCase() === 'normal' && _hasCombatAutonomyCommand(userMessage);
+                    if (autonomyRequested) {
+                        _injectCombatSkipPrompt(statData, contextAssistantId);
+                        return;
+                    }
                     if (statData) {
                         const buffSnapshot = _prepareCombatGeneration(baseMessageId);
                         _injectCombatPanel(statData, {
@@ -1553,6 +1594,7 @@ const 五维 = 算完整五维(基础值, 战力来源);
         module.exports = {
             _playerCommandText, _hasExplicitCombatIntent, _resolveForcedEnemyNames, _resolveCastSkills, _identifyCombatants,
             _buildCombatTickets, _activeMessageText, _selectCombatContextMessages, _hasValidCombatRound, _restoreCombatState,
+            _hasCombatAutonomyCommand, _buildCombatAutonomyTicket,
             _parseRealm: parse境界, _playerToEnemy, _enemyToPlayer,
         };
     } else {

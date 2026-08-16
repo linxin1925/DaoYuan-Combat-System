@@ -1,5 +1,16 @@
 <template>
   <PanelCard title="功法" icon="scroll">
+    <template #action-left>
+      <button
+        slot="action-left"
+        class="combat-autonomy-action"
+        type="button"
+        title="填写「AI自主裁决·后果自负」；发送后主角可能真实死亡"
+        @click="fillCombatAutonomyCommand"
+      >
+        <span>AI自主裁决</span>
+      </button>
+    </template>
     <div v-if="count" class="gongfa-list">
       <article v-for="[name, g] in entries" :key="name" class="gf-item">
         <div class="gf-head">
@@ -75,6 +86,13 @@ function skills(g: 功法详情): SkillItem[] {
 
 const castingSkill = ref<string | null>(null);
 
+function fillCombatAutonomyCommand() {
+  const ok = insertIntoInput('「AI自主裁决·后果自负」');
+  if (ok && typeof toastr !== 'undefined') {
+    toastr.warning('已填写AI自主裁决协议；发送即确认后果自负，主角可能真实死亡。');
+  }
+}
+
 function onSkillClick(功法名: string, s: SkillItem) {
   if (s.type === '攻击') {
     castingSkill.value = s.name;
@@ -106,6 +124,31 @@ function onCastConfirm(text: string) {
   display: flex;
   flex-direction: column;
   gap: 0.6em;
+}
+
+.combat-autonomy-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.05em 0.45em;
+  color: var(--c-danger);
+  background: rgba(196, 102, 91, 0.06);
+  border: 1px solid rgba(196, 102, 91, 0.4);
+  border-radius: 2px;
+  font: inherit;
+  font-size: 0.72em;
+  line-height: 1.6;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s, border-color 0.15s;
+
+  &:hover,
+  &:focus-visible {
+    background: rgba(196, 102, 91, 0.14);
+    border-color: var(--c-danger);
+    outline: none;
+  }
 }
 
 .gf-item {

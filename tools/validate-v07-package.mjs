@@ -11,6 +11,9 @@ const statusbarPath = path.join(release, '道渊-战斗状态栏.json');
 const worldbookPath = path.join(release, '道渊-战斗世界书 V0.7.json');
 
 const card = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
+if (card.data?.extensions?.daoyuan_combat_package?.cot_injection !== undefined) {
+  throw new Error('发行卡不应内嵌战斗CoT；请删除 daoyuan_combat_package.cot_injection');
+}
 const helper = JSON.parse(fs.readFileSync(helperPath, 'utf8'));
 const statusbar = JSON.parse(fs.readFileSync(statusbarPath, 'utf8'));
 const worldbook = JSON.parse(fs.readFileSync(worldbookPath, 'utf8'));

@@ -40,6 +40,7 @@ const currentRound = `<CombatRound>
 轮末: 三只赤尾风狐被斩杀退出战斗。
 </CombatRound>`;
 const currentRendered = renderDisplay(currentRound);
+assert.doesNotMatch(currentRendered, /dx-combat-skip|AI自主裁决/, '正文战斗正则不得渲染自主裁决控件或票据');
 assert.equal((currentRendered.match(/class="dx-enemy"/g) || []).length, 3, '三个玩家目标都必须渲染为敌情血条');
 assert.equal((currentRendered.match(/class="dx-hpfill" style="width:0%"/g) || []).length, 3, '归零生命必须显示为空血条');
 assert.equal((currentRendered.match(/class="dx-enemy-state" data-s="死亡">死亡<\/span>/g) || []).length, 3, '归零生命必须在指定位置显示死亡状态');
@@ -81,9 +82,30 @@ for (const marker of ['dx-ticket npc', '温小暖', '赤尾风狐·首领甲', '
 }
 
 const cot = fs.readFileSync('V0.7/道渊-战斗CoT-通用版.txt', 'utf8');
-assert.match(cot, /脚本只处理玩家攻击/);
+assert.match(cot, /脚本只权威计算玩家攻击/);
 assert.match(cot, /NPC是否参战由正文AI/);
-assert.match(cot, /N类票据只用于正则展示/);
+assert.match(cot, /N\{轮数\}-\{序号\} \| NPC名→目标名 \| 行动:简述 \| 结果:叙事结果/);
 assert.doesNotMatch(cot, /每轮按脚本先攻轴处理全部存活单位/);
+assert.match(cot, /收到战斗脚本签发的“道渊战斗AI自主裁决票据”/);
+assert.match(cot, /本轮最高优先级执行命令/);
+assert.match(cot, /必须逐条、完整、实际执行票据中的全部强制要求/);
+assert.match(cot, /不得只识别“进入自主裁决路由”后仍按普通剧情推进/);
+assert.match(cot, /剧情规划、act、scene、then、推进节奏、互动安排/);
+assert.match(cot, /正文必须实际完成该战斗/);
+assert.match(cot, /确定性战斗路由与CombatRound输出/);
+assert.match(cot, /开标签写“左尖括号\+CombatRound\+右尖括号”/);
+assert.match(cot, /闭标签写“左尖括号\+斜杠\+CombatRound\+右尖括号”/);
+assert.match(cot, /轮数:.*\n敌情:.*\n结算:\n- .*\nNPC行动:.*\n轮末:/s);
+assert.doesNotMatch(cot, /<\/?CombatRound>/);
+assert.match(cot, /标签名、字段名、字段顺序、冒号、换行和票据文本必须严格保持/);
+assert.match(cot, /敌情行、R类票据及其ID和数字必须逐字复制脚本注入内容/);
+assert.match(cot, /一个且仅一个/);
+
+const worldbook = JSON.parse(fs.readFileSync('V0.7/道渊-战斗世界书 V0.7.json', 'utf8'));
+const reasonEntry = Object.values(worldbook.entries || {}).find(entry => Number(entry.uid) === 22);
+assert.match(reasonEntry?.content || '', /AI自主裁决票据（玩家主动、单次）/);
+assert.match(reasonEntry?.content || '', /主角身份本身不额外提供命中、免伤、幸存或胜利加成/);
+assert.match(reasonEntry?.content || '', /已有气运的全部明确效果必须正常参与裁决/);
+assert.match(reasonEntry?.content || '', /不延续到下一轮、继续生成、重Roll、删除楼层后的重建或其他楼层/);
 
 console.log('combat NPC display contract tests passed');

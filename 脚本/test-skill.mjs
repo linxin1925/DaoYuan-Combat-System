@@ -24,9 +24,16 @@ function check(name, cond, detail = '') {
 }
 
 const skillModalSource = readFileSync('战斗状态栏/components/SkillCastModal.vue', 'utf8');
+const gongfaPanelSource = readFileSync('战斗状态栏/components/GongfaPanel.vue', 'utf8');
+const panelCardSource = readFileSync('战斗状态栏/components/PanelCard.vue', 'utf8');
 const statusbarDist = readFileSync('战斗状态栏/dist/index.html', 'utf8');
 check('状态栏源码生成精确技能协议', skillModalSource.includes('施展「${props.skillName}」鈾→攻击「${selected.value}」'));
 check('状态栏构建产物包含鈾协议标记', statusbarDist.includes('鈾→攻击'));
+check('功法标题栏左侧包含AI自主裁决按钮', gongfaPanelSource.includes('#action-left') && gongfaPanelSource.includes('class="combat-autonomy-action"'));
+check('PanelCard支持标题栏左侧操作位', panelCardSource.includes('name="action-left"'));
+check('状态栏按钮填写精确自主裁决协议', gongfaPanelSource.includes("insertIntoInput('「AI自主裁决·后果自负」')"));
+check('自主裁决按钮使用技能徽章尺寸', gongfaPanelSource.includes('padding: 0.05em 0.45em') && gongfaPanelSource.includes('border-radius: 2px') && !gongfaPanelSource.includes('min-height: 30px'));
+check('状态栏构建产物包含自主裁决协议', statusbarDist.includes('AI自主裁决·后果自负'));
 
 // ===== 1. 原有意图识别保留 =====
 console.log('== 1. 原有意图识别（保留）==');

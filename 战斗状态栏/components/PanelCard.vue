@@ -1,6 +1,7 @@
 <template>
   <section class="panel" :class="{ bare }">
     <header v-if="!bare" class="panel-head">
+      <slot name="action-left" />
       <span class="title">
         <Icon :name="icon" :size="14" />
         <span>{{ title }}</span>
@@ -89,6 +90,13 @@ defineProps<{
   :slotted([slot='action']) {
     position: absolute;
     right: 0.6em;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+
+  :slotted([slot='action-left']) {
+    position: absolute;
+    left: 0.6em;
     top: 50%;
     transform: translateY(-50%);
   }

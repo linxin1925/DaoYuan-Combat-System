@@ -164,6 +164,7 @@ function onSaveSettings(newSettings: StatusbarSettings) {
   saveSettings(newSettings);
   settingsOpen.value = false;
 }
+
 </script>
 
 <style lang="scss" scoped>
