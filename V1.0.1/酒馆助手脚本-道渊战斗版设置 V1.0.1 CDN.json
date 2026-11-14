@@ -1,0 +1,22 @@
+{
+  "type": "script",
+  "enabled": true,
+  "name": "道渊战斗版设置 V1.0.1 测试",
+  "id": "daoyuan-battle-settings-v101-test",
+  "info": "《道渊》v5.5.4 测试安装器。战斗票据仅供参考，剧情裁决后按正文写回。",
+  "content": "// The installer module owns pagehide cleanup.\nimport(\"https://fastly.jsdelivr.net/gh/linxin1925/DaoYuan-Combat-System@v1.0.1/V1.0.1/cdn/battle-settings.js\").catch(error => {\n  console.error(\"道渊战斗版设置加载失败\", error);\n  globalThis.toastr?.error(\"道渊战斗版设置加载失败，请检查网络后重新启用脚本。\");\n});\n",
+  "button": {
+    "enabled": true,
+    "buttons": [
+      {
+        "name": "战斗版设置 V1.0.1 测试",
+        "visible": true
+      }
+    ]
+  },
+  "data": {},
+  "export_with": {
+    "data": true,
+    "button": true
+  }
+}
